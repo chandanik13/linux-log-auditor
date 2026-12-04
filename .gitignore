@@ -1,0 +1,8 @@
+*.pem
+*.key
+config/whitelist.txt
+reports/*
+!reports/.gitkeep
+.env
+.env.*
+target/
