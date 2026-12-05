@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' | Linux Log Auditor'">Linux Log Auditor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+</head>
+<body>
+<div th:fragment="shell(pageContent)" class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebarDrawer" class="sidebar-nav offcanvas-lg offcanvas-start" tabindex="-1" aria-label="Primary Navigation">
+        <div class="brand-header d-flex align-items-center justify-content-between">
+            <a th:href="@{/}" class="d-flex align-items-center gap-2 text-decoration-none text-white">
+                <span class="brand-mark"><i class="bi bi-shield-lock-fill"></i></span>
+                <div>
+                    <div class="fw-bold lh-sm">Log Auditor</div>
+                    <small class="text-secondary" style="font-size: 0.72rem;">Linux Security Console</small>
+                </div>
+            </a>
+            <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebarDrawer" aria-label="Close"></button>
+        </div>
+
+        <div class="nav-section-label">Monitoring</div>
+        <nav class="d-flex flex-column">
+            <a th:href="@{/}" class="sidebar-link" th:classappend="${activePage == 'dashboard'} ? 'active'">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard Overview</span>
+            </a>
+            <a th:href="@{/logs}" class="sidebar-link" th:classappend="${activePage == 'logs'} ? 'active'">
+                <i class="bi bi-terminal"></i>
+                <span>Auth Log Analysis</span>
+            </a>
+            <a th:href="@{/analytics}" class="sidebar-link" th:classappend="${activePage == 'analytics'} ? 'active'">
+                <i class="bi bi-graph-up-arrow"></i>
+                <span>Threat Analytics</span>
+            </a>
+        </nav>
+
+        <div class="nav-section-label">Response &amp; Audits</div>
+        <nav class="d-flex flex-column">
+            <a th:href="@{/reports}" class="sidebar-link" th:classappend="${activePage == 'reports'} ? 'active'">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>Security Reports</span>
+            </a>
+            <a th:href="@{/blocking}" class="sidebar-link" th:classappend="${activePage == 'blocking'} ? 'active'">
+                <i class="bi bi-shield-exclamation"></i>
+                <span>IP Blocking Policy</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="p-2 rounded-3 mb-2" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+                <div class="d-flex align-items-center gap-2 small fw-semibold text-success-emphasis" style="color: #6ee7b7 !important;">
+                    <span class="status-dot" style="background: #10b981;"></span>
+                    <span>Safe Dry-Run Active</span>
+                </div>
+                <div class="text-secondary mt-1" style="font-size: 0.72rem;">
+                    No shell or firewall commands are executed from the web UI.
+                </div>
+            </div>
+            <div class="d-flex align-items-center justify-content-between small text-secondary pt-1">
+                <span>Sample Dataset</span>
+                <span class="mono">auth.log</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-workspace">
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarDrawer" aria-label="Toggle Menu">
+                    <i class="bi bi-list fs-5 text-white"></i>
+                </button>
+                <div>
+                    <h1 class="h5 mb-0 fw-semibold text-white" th:text="${pageTitle}">Security Overview</h1>
+                    <small class="text-secondary d-none d-sm-inline">Linux Log Auditor &amp; Automated Security Auditor</small>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 gap-md-3">
+                <span class="status-pill pill-amber d-none d-md-inline-flex">
+                    <span class="status-dot"></span>
+                    DRY-RUN MODE
+                </span>
+                <span class="status-pill pill-blue">
+                    <i class="bi bi-person-badge"></i>
+                    <span sec:authentication="name">auditor</span>
+                </span>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-light" style="border-color: var(--border-strong);">
+                        <i class="bi bi-box-arrow-right me-1"></i>
+                        <span class="d-none d-sm-inline">Sign Out</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <main class="content-area">
+            <div th:replace="${pageContent}"></div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script th:src="@{/js/charts.js}"></script>
+</div>
+</body>
+</html>

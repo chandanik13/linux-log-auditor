@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Security Reports')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell(~{::content})}">
+    <div th:fragment="content">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div>
+                <h2 class="h5 mb-1 text-white fw-semibold">Generated Security Audit Reports</h2>
+                <p class="small text-secondary mb-0">Daily Linux authentication audit summaries mirroring the <span class="mono text-info">analyze.sh</span> report structure</p>
+            </div>
+            <span class="status-pill pill-blue" th:text="${#lists.size(reports)} + ' Available Reports'">3 Available Reports</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-4" th:each="report : ${reports}">
+                <div class="cyber-card h-100 d-flex flex-column">
+                    <div class="cyber-card-header">
+                        <span class="mono small text-info" th:text="${report.reportDate}">2026-12-05</span>
+                        <span class="status-pill"
+                              th:classappend="${report.overallRisk.badgeTone == 'danger'} ? 'pill-red' : (${report.overallRisk.badgeTone == 'warning'} ? 'pill-amber' : (${report.overallRisk.badgeTone == 'info'} ? 'pill-blue' : 'pill-green'))">
+                            <span class="status-dot"></span>
+                            <span th:text="${report.overallRisk.displayName} + ' Risk'">Risk</span>
+                        </span>
+                    </div>
+                    <div class="cyber-card-body d-flex flex-column flex-grow-1 justify-content-between">
+                        <div>
+                            <h3 class="h6 fw-semibold text-white mb-2" th:text="${report.title}">Report Title</h3>
+                            <p class="small text-secondary mb-3" th:text="${report.summary}">Report summary</p>
+                        </div>
+                        <div>
+                            <div class="d-flex justify-content-between small border-top border-bottom py-2 mb-3" style="border-color: var(--border-subtle) !important;">
+                                <span>Failed: <strong class="text-danger" th:text="${report.totalFailedLogins}">0</strong></span>
+                                <span>Success: <strong class="text-success" th:text="${report.totalSuccessfulLogins}">0</strong></span>
+                                <span>Suspicious IPs: <strong class="text-warning" th:text="${report.suspiciousIpCount}">0</strong></span>
+                            </div>
+                            <a th:href="@{/reports/{id}(id=${report.id})}" class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-eye me-1"></i> View Full Report
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Index Table -->
+        <div class="cyber-card">
+            <div class="cyber-card-header">
+                <h2 class="h6 mb-0 fw-semibold text-white">Report Archive Index</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table cyber-table table-hover">
+                    <thead>
+                    <tr>
+                        <th>Report ID</th>
+                        <th>Title</th>
+                        <th>Generated At</th>
+                        <th>Failed</th>
+                        <th>Success</th>
+                        <th>Suspicious IPs</th>
+                        <th>Risk</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="report : ${reports}">
+                        <td class="mono text-info" th:text="${report.id}">report-2026-12-05</td>
+                        <td class="text-white fw-medium" th:text="${report.title}">Title</td>
+                        <td class="mono small text-secondary" th:text="${report.generatedAt}">Timestamp</td>
+                        <td class="text-danger fw-bold" th:text="${report.totalFailedLogins}">0</td>
+                        <td class="text-success fw-bold" th:text="${report.totalSuccessfulLogins}">0</td>
+                        <td class="text-warning fw-bold" th:text="${report.suspiciousIpCount}">0</td>
+                        <td>
+                            <span class="status-pill"
+                                  th:classappend="${report.overallRisk.badgeTone == 'danger'} ? 'pill-red' : (${report.overallRisk.badgeTone == 'warning'} ? 'pill-amber' : (${report.overallRisk.badgeTone == 'info'} ? 'pill-blue' : 'pill-green'))">
+                                <span th:text="${report.overallRisk.displayName}">High</span>
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a th:href="@{/reports/{id}(id=${report.id})}" class="btn btn-sm btn-outline-info">Open</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

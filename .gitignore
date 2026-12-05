@@ -6,3 +6,6 @@ reports/*
 .env
 .env.*
 target/
+*.log
+.idea/
+.vscode/

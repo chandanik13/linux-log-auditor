@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Threat Analytics')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell(~{::content})}">
+    <div th:fragment="content">
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="kpi-card kpi-red">
+                    <div class="kpi-label">Failed Authentication Events</div>
+                    <div class="kpi-value mt-1" th:text="${totalFailed}">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card kpi-green">
+                    <div class="kpi-label">Successful Authentication Events</div>
+                    <div class="kpi-value mt-1" th:text="${totalSuccess}">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card kpi-blue">
+                    <div class="kpi-label">Unique Source IPs Observed</div>
+                    <div class="kpi-value mt-1" th:text="${#lists.size(ipSummaries)}">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-8">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Failed vs. Successful Login Activity</h2>
+                            <small class="text-secondary">Hourly authentication volume across sample log window</small>
+                        </div>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="chart-container">
+                            <canvas id="loginTimelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Login Outcome Ratio</h2>
+                            <small class="text-secondary">Failed vs. verified logins</small>
+                        </div>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="chart-container">
+                            <canvas id="outcomeRatioChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Suspicious IP Activity Comparison</h2>
+                            <small class="text-secondary">Failed vs. successful attempts by source IP (threshold: <span th:text="${threshold}">5</span>)</small>
+                        </div>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="chart-container">
+                            <canvas id="suspiciousIpChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">IP Risk Classification Breakdown</h2>
+                            <small class="text-secondary">Distribution of source IPs by severity</small>
+                        </div>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="chart-container">
+                            <canvas id="riskBreakdownChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

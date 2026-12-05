@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('IP Blocking Policy')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell(~{::content})}">
+    <div th:fragment="content">
+        <!-- Dry-Run Safety Banner -->
+        <div class="dry-run-banner mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-start gap-3">
+                <span class="kpi-icon kpi-icon-amber flex-shrink-0"><i class="bi bi-shield-lock"></i></span>
+                <div>
+                    <div class="fw-semibold text-white">Dry-Run Mode Enabled by Default</div>
+                    <div class="small text-secondary">
+                        Web endpoints never execute shell commands or modify host firewalls (<span class="mono">ufw</span>).
+                        Evaluations below simulate <span class="mono text-warning">DRY_RUN=yes</span> behavior using a failure threshold of <strong class="text-white" th:text="${threshold}">5</strong> attempts.
+                    </div>
+                </div>
+            </div>
+            <span class="status-pill pill-amber">
+                <span class="status-dot"></span>
+                DRY_RUN = TRUE (ENFORCED)
+            </span>
+        </div>
+
+        <div th:if="${dryRunMessage}" class="alert alert-info d-flex align-items-center gap-2 mb-4" style="background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); color: #bfdbfe;">
+            <i class="bi bi-info-circle-fill"></i>
+            <span class="mono small" th:text="${dryRunMessage}">Dry-run simulated</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <!-- Suspicious IPs -->
+            <div class="col-lg-8">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Suspicious IP Addresses</h2>
+                            <small class="text-secondary">IPs meeting or exceeding the failed-login threshold (&ge; <span th:text="${threshold}">5</span>)</small>
+                        </div>
+                        <span class="status-pill pill-red" th:text="${#lists.size(suspiciousIps)} + ' Flagged'">0 Flagged</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table cyber-table table-hover">
+                            <thead>
+                            <tr>
+                                <th>Source IP</th>
+                                <th>Failed Attempts</th>
+                                <th>Targeted Users</th>
+                                <th>Risk</th>
+                                <th>Policy Action</th>
+                                <th class="text-end">Dry-Run Check</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ip : ${suspiciousIps}">
+                                <td class="mono fw-semibold text-white" th:text="${ip.ipAddress}">203.0.113.5</td>
+                                <td class="fw-bold text-danger" th:text="${ip.failedAttempts}">6</td>
+                                <td class="mono small text-secondary" th:text="${#strings.listJoin(ip.targetedUsernames, ', ')}">root</td>
+                                <td>
+                                    <span class="status-pill"
+                                          th:classappend="${ip.riskLevel.badgeTone == 'danger'} ? 'pill-red' : 'pill-amber'">
+                                        <span class="status-dot"></span>
+                                        <span th:text="${ip.riskLevel.displayName}">High</span>
+                                    </span>
+                                </td>
+                                <td class="small text-warning">Would Block (Dry-Run)</td>
+                                <td class="text-end">
+                                    <form th:action="@{/blocking/simulate}" method="post" class="d-inline">
+                                        <input type="hidden" name="ipAddress" th:value="${ip.ipAddress}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                                            <i class="bi bi-play-circle me-1"></i> Simulate Dry-Run
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Allowlist / Trusted IPs -->
+            <div class="col-lg-4">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Trusted Allowlist</h2>
+                            <small class="text-secondary">Excluded from blocking</small>
+                        </div>
+                        <span class="status-pill pill-green"><span class="status-dot"></span> Protected</span>
+                    </div>
+                    <div class="cyber-card-body">
+                        <p class="small text-secondary">
+                            Configured trusted IP addresses are always skipped during suspicious IP evaluation:
+                        </p>
+                        <ul class="list-group list-group-flush mb-3">
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0"
+                                style="background: transparent; border-color: var(--border-subtle); color: var(--text-primary);"
+                                th:each="trustedIp : ${whitelistedIps}">
+                                <span class="mono text-success" th:text="${trustedIp}">192.168.1.10</span>
+                                <span class="badge text-bg-success bg-opacity-25 text-success border border-success-subtle">ALLOWLISTED</span>
+                            </li>
+                        </ul>
+                        <div class="p-2 rounded small text-secondary" style="background: #0c1426; border: 1px solid var(--border-subtle);">
+                            <i class="bi bi-lock-fill text-info me-1"></i>
+                            Live firewall integration is intentionally disabled in this web dashboard.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dry-Run Audit Log -->
+        <div class="cyber-card">
+            <div class="cyber-card-header">
+                <div>
+                    <h2 class="h6 mb-0 fw-semibold text-white">Dry-Run Evaluation Audit Trail</h2>
+                    <small class="text-secondary">Recorded simulation checks (no system commands executed)</small>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table cyber-table table-hover">
+                    <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>IP Address</th>
+                        <th>Failed Attempts</th>
+                        <th>Mode</th>
+                        <th>Simulated Outcome</th>
+                        <th>Details</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="record : ${auditTrail}">
+                        <td class="mono small text-secondary text-nowrap" th:text="${record.recordedAt}">2026-12-05</td>
+                        <td class="mono text-white" th:text="${record.ipAddress}">203.0.113.5</td>
+                        <td class="mono text-danger fw-bold" th:text="${record.failedAttempts}">6</td>
+                        <td><span class="status-pill pill-amber">DRY-RUN</span></td>
+                        <td class="mono small text-warning" th:text="${record.actionLabel}">DRY-RUN WOULD BLOCK</td>
+                        <td class="small text-secondary" th:text="${record.reason}">Reason</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

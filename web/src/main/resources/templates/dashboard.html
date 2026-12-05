@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard Overview')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell(~{::content})}">
+    <div th:fragment="content" id="liveDashboardRoot">
+        <!-- Live Monitoring Status Bar -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 px-3 py-2 rounded-3"
+             style="background: rgba(17, 27, 49, 0.9); border: 1px solid var(--border-subtle);">
+            <div class="d-flex align-items-center gap-2 small">
+                <span id="liveSyncBadge" class="status-pill pill-green">
+                    <span class="status-dot"></span>
+                    <span>LIVE POLLING (5s)</span>
+                </span>
+                <span id="liveStatusText" class="text-secondary">Reading configured SSH authentication log source...</span>
+            </div>
+            <div class="small text-secondary">
+                Last Synced: <span id="liveLastUpdated" class="mono text-info">--</span>
+            </div>
+        </div>
+
+        <div id="liveWarningBanner" class="alert alert-warning d-none py-2 small mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            <span id="liveWarningText"></span>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card kpi-red">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="kpi-label">Total Failed Logins</span>
+                        <span class="kpi-icon kpi-icon-red"><i class="bi bi-x-octagon-fill"></i></span>
+                    </div>
+                    <div id="kpiFailedLogins" class="kpi-value" th:text="${metrics.totalFailedLogins}">0</div>
+                    <div class="mt-2 small">
+                        <span class="status-pill pill-red"><span class="status-dot"></span> Brute-Force Signals</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card kpi-amber">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="kpi-label">Suspicious IP Addresses</span>
+                        <span class="kpi-icon kpi-icon-amber"><i class="bi bi-exclamation-diamond-fill"></i></span>
+                    </div>
+                    <div id="kpiSuspiciousIps" class="kpi-value" th:text="${metrics.suspiciousIpCount}">0</div>
+                    <div class="mt-2 small text-secondary">
+                        Threshold: <span id="kpiThreshold" class="mono text-warning" th:text="${metrics.threshold} + '+ failed attempts'">5+</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card kpi-green">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="kpi-label">Successful Logins</span>
+                        <span class="kpi-icon kpi-icon-green"><i class="bi bi-check-circle-fill"></i></span>
+                    </div>
+                    <div id="kpiSuccessfulLogins" class="kpi-value" th:text="${metrics.successfulLogins}">0</div>
+                    <div class="mt-2 small">
+                        <span class="status-pill pill-green"><span class="status-dot"></span> Verified Sessions</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card kpi-blue">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="kpi-label">Latest Security Report</span>
+                        <span class="kpi-icon kpi-icon-blue"><i class="bi bi-file-earmark-shield-fill"></i></span>
+                    </div>
+                    <div class="fw-bold text-white fs-5 mono" th:text="${metrics.latestReport.reportDate}">2026-12-05</div>
+                    <div class="mt-2 d-flex align-items-center justify-content-between">
+                        <span class="status-pill pill-blue" th:text="${metrics.latestReport.overallRisk.displayName} + ' Risk'">Risk</span>
+                        <a th:href="@{/reports/{id}(id=${metrics.latestReport.id})}" class="small text-info text-decoration-none fw-semibold">
+                            View Report <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Login Activity Timeline</h2>
+                            <small class="text-secondary">Failed vs. successful SSH authentication events</small>
+                        </div>
+                        <a th:href="@{/analytics}" class="btn btn-sm btn-outline-info">Full Analytics</a>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="chart-container">
+                            <canvas id="loginTimelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Suspicious IP Activity</h2>
+                            <small class="text-secondary">Attempts per source IP (red = above threshold)</small>
+                        </div>
+                        <a th:href="@{/blocking}" class="btn btn-sm btn-outline-warning">Dry-Run Policy</a>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="chart-container">
+                            <canvas id="suspiciousIpChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Suspicious IPs & Latest Report -->
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Failed Attempts Grouped by IP</h2>
+                            <small class="text-secondary">Sorted by failed authentication count</small>
+                        </div>
+                        <a th:href="@{/logs}" class="small text-info text-decoration-none">Inspect All Logs</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table cyber-table table-hover">
+                            <thead>
+                            <tr>
+                                <th>Source IP</th>
+                                <th>Failed</th>
+                                <th>Success</th>
+                                <th>Risk</th>
+                                <th>Policy Status</th>
+                            </tr>
+                            </thead>
+                            <tbody id="flaggedIpsTableBody">
+                            <tr th:if="${#lists.isEmpty(ipSummaries)}">
+                                <td colspan="5" class="text-center text-secondary py-3">No SSH IP activity recorded yet.</td>
+                            </tr>
+                            <tr th:each="ip : ${ipSummaries}">
+                                <td class="mono fw-semibold text-white" th:text="${ip.ipAddress}">203.0.113.5</td>
+                                <td>
+                                    <span class="fw-bold" th:classappend="${ip.failedAttempts >= metrics.threshold} ? 'text-danger' : 'text-secondary'" th:text="${ip.failedAttempts}">0</span>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold" th:classappend="${ip.successfulAttempts > 0} ? 'text-success' : 'text-muted'" th:text="${ip.successfulAttempts}">0</span>
+                                </td>
+                                <td>
+                                    <span class="status-pill"
+                                          th:classappend="${ip.riskLevel.badgeTone == 'danger'} ? 'pill-red' : (${ip.riskLevel.badgeTone == 'warning'} ? 'pill-amber' : (${ip.riskLevel.badgeTone == 'info'} ? 'pill-blue' : 'pill-green'))">
+                                        <span class="status-dot"></span>
+                                        <span th:text="${ip.riskLevel.displayName}">High</span>
+                                    </span>
+                                </td>
+                                <td class="small text-secondary" th:text="${ip.blockingStatus}">Dry-Run Flagged</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <div>
+                            <h2 class="h6 mb-0 fw-semibold text-white">Latest Audit Report Summary</h2>
+                            <small class="text-secondary" th:text="${metrics.latestReport.generatedAt}">Timestamp</small>
+                        </div>
+                        <span class="status-pill pill-blue">Latest</span>
+                    </div>
+                    <div class="cyber-card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h3 class="h6 text-white fw-semibold" th:text="${metrics.latestReport.title}">Report Title</h3>
+                            <p class="small text-secondary mb-3" th:text="${metrics.latestReport.summary}">Summary text</p>
+                            <div class="row g-2 mb-3">
+                                <div class="col-4">
+                                    <div class="p-2 rounded border text-center" style="border-color: var(--border-subtle) !important; background: #0c1426;">
+                                        <div class="small text-secondary">Failed</div>
+                                        <div id="reportSummaryFailed" class="fw-bold text-danger" th:text="${metrics.latestReport.totalFailedLogins}">0</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2 rounded border text-center" style="border-color: var(--border-subtle) !important; background: #0c1426;">
+                                        <div class="small text-secondary">Success</div>
+                                        <div id="reportSummarySuccess" class="fw-bold text-success" th:text="${metrics.latestReport.totalSuccessfulLogins}">0</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="p-2 rounded border text-center" style="border-color: var(--border-subtle) !important; background: #0c1426;">
+                                        <div class="small text-secondary">Suspicious</div>
+                                        <div id="reportSummarySuspicious" class="fw-bold text-warning" th:text="${metrics.latestReport.suspiciousIpCount}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a th:href="@{/reports/{id}(id=${metrics.latestReport.id})}" class="btn btn-primary btn-sm flex-grow-1">
+                                <i class="bi bi-file-text me-1"></i> Open Full Report
+                            </a>
+                            <a th:href="@{/reports}" class="btn btn-outline-secondary btn-sm text-white">All Reports</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Auth Events -->
+        <div class="cyber-card">
+            <div class="cyber-card-header">
+                <div>
+                    <h2 class="h6 mb-0 fw-semibold text-white">Recent Authentication Events</h2>
+                    <small class="text-secondary">Most recent SSH events from active read-only log source</small>
+                </div>
+                <a th:href="@{/logs}" class="btn btn-sm btn-outline-primary">View Full Log Stream</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table cyber-table table-hover">
+                    <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Outcome</th>
+                        <th>Event Type</th>
+                        <th>Method</th>
+                        <th>Username</th>
+                        <th>Source IP</th>
+                        <th>Port</th>
+                    </tr>
+                    </thead>
+                    <tbody id="recentEventsTableBody">
+                    <tr th:if="${#lists.isEmpty(recentLogs)}">
+                        <td colspan="7" class="text-center text-secondary py-3">No recent SSH authentication events found.</td>
+                    </tr>
+                    <tr th:each="log : ${recentLogs}">
+                        <td class="mono small text-secondary" th:text="${log.timestamp}">Dec 05 12:00:00</td>
+                        <td>
+                            <span class="status-pill" th:classappend="${log.outcome.name() == 'FAILED'} ? 'pill-red' : 'pill-green'">
+                                <span class="status-dot"></span>
+                                <span th:text="${log.outcome.name()}">FAILED</span>
+                            </span>
+                        </td>
+                        <td class="small text-white" th:text="${log.eventType}">Failed password</td>
+                        <td class="mono small text-info" th:text="${log.authMethod}">password</td>
+                        <td class="mono text-white" th:text="${log.username}">root</td>
+                        <td class="mono text-info" th:text="${log.sourceIp}">203.0.113.5</td>
+                        <td class="mono text-secondary" th:text="${log.port > 0 ? log.port : '-'}">5001</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

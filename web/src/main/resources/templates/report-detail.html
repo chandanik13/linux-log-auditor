@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${report.title})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell(~{::content})}">
+    <div th:fragment="content">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div>
+                <a th:href="@{/reports}" class="small text-info text-decoration-none d-inline-block mb-1">
+                    <i class="bi bi-arrow-left me-1"></i> Back to All Reports
+                </a>
+                <h2 class="h5 mb-0 text-white fw-semibold" th:text="${report.title}">Security Report</h2>
+                <small class="text-secondary">Report ID: <span class="mono" th:text="${report.id}">id</span> &bull; Generated <span th:text="${report.generatedAt}">date</span></small>
+            </div>
+            <span class="status-pill"
+                  th:classappend="${report.overallRisk.badgeTone == 'danger'} ? 'pill-red' : (${report.overallRisk.badgeTone == 'warning'} ? 'pill-amber' : (${report.overallRisk.badgeTone == 'info'} ? 'pill-blue' : 'pill-green'))">
+                <span class="status-dot"></span>
+                <span th:text="${report.overallRisk.displayName} + ' Risk'">Risk</span>
+            </span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="kpi-card kpi-red">
+                    <div class="kpi-label">Total Failed Logins</div>
+                    <div class="kpi-value mt-1" th:text="${report.totalFailedLogins}">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card kpi-green">
+                    <div class="kpi-label">Successful Logins</div>
+                    <div class="kpi-value mt-1" th:text="${report.totalSuccessfulLogins}">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card kpi-amber">
+                    <div class="kpi-label">Suspicious Source IPs</div>
+                    <div class="kpi-value mt-1" th:text="${report.suspiciousIpCount}">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <h3 class="h6 mb-0 fw-semibold text-white">Executive Summary &amp; Flagged IPs</h3>
+                    </div>
+                    <div class="cyber-card-body">
+                        <p class="small text-secondary mb-3" th:text="${report.summary}">Summary</p>
+                        <div class="table-responsive">
+                            <table class="table cyber-table">
+                                <thead>
+                                <tr>
+                                    <th>Source IP</th>
+                                    <th>Failed</th>
+                                    <th>Risk</th>
+                                    <th>Status</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="ip : ${report.topAttackingIps}">
+                                    <td class="mono text-white" th:text="${ip.ipAddress}">203.0.113.5</td>
+                                    <td class="fw-bold text-danger" th:text="${ip.failedAttempts}">0</td>
+                                    <td class="small" th:text="${ip.riskLevel.displayName}">High</td>
+                                    <td class="small text-secondary" th:text="${ip.blockingStatus}">Dry-Run Flagged</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="cyber-card h-100">
+                    <div class="cyber-card-header">
+                        <h3 class="h6 mb-0 fw-semibold text-white">Formatted CLI Report Output</h3>
+                        <span class="mono small text-secondary" th:text="${report.id} + '.txt'">report.txt</span>
+                    </div>
+                    <div class="cyber-card-body">
+                        <div class="terminal-block" th:text="${report.rawContent}">Report output</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

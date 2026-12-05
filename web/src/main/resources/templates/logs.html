@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Authentication Logs')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: shell(~{::content})}">
+    <div th:fragment="content">
+        <!-- Summary Strip -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="kpi-card kpi-red">
+                    <div class="kpi-label">Failed Login Attempts</div>
+                    <div class="kpi-value mt-1" th:text="${totalFailed}">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card kpi-green">
+                    <div class="kpi-label">Successful Login Attempts</div>
+                    <div class="kpi-value mt-1" th:text="${totalSuccess}">0</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card kpi-amber">
+                    <div class="kpi-label">Suspicious Source IPs (&ge; <span th:text="${threshold}">5</span> fails)</div>
+                    <div class="kpi-value mt-1" th:text="${suspiciousCount}">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Failed Attempts per IP Summary -->
+        <div class="cyber-card mb-4">
+            <div class="cyber-card-header">
+                <div>
+                    <h2 class="h6 mb-0 fw-semibold text-white">Failed Attempt Counts per IP</h2>
+                    <small class="text-secondary">Identifies suspicious IPs exceeding threshold while respecting allowlisted hosts</small>
+                </div>
+                <span class="status-pill pill-blue">Threshold: <span th:text="${threshold}">5</span></span>
+            </div>
+            <div class="table-responsive">
+                <table class="table cyber-table table-hover">
+                    <thead>
+                    <tr>
+                        <th>IP Address</th>
+                        <th>Failed Attempts</th>
+                        <th>Successful Logins</th>
+                        <th>Targeted Accounts</th>
+                        <th>Classification</th>
+                        <th>Risk Level</th>
+                        <th>Last Seen</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="ip : ${ipSummaries}">
+                        <td class="mono fw-semibold text-white" th:text="${ip.ipAddress}">203.0.113.5</td>
+                        <td class="fw-bold" th:classappend="${ip.failedAttempts >= threshold} ? 'text-danger' : 'text-secondary'" th:text="${ip.failedAttempts}">0</td>
+                        <td class="fw-semibold" th:classappend="${ip.successfulAttempts > 0} ? 'text-success' : 'text-muted'" th:text="${ip.successfulAttempts}">0</td>
+                        <td class="mono small text-secondary" th:text="${#strings.listJoin(ip.targetedUsernames, ', ')}">root, admin</td>
+                        <td>
+                            <span th:if="${ip.whitelisted}" class="status-pill pill-green"><span class="status-dot"></span> Trusted Allowlist</span>
+                            <span th:if="${!ip.whitelisted and ip.suspicious}" class="status-pill pill-red"><span class="status-dot"></span> Suspicious IP</span>
+                            <span th:if="${!ip.whitelisted and !ip.suspicious}" class="status-pill pill-blue"><span class="status-dot"></span> Below Threshold</span>
+                        </td>
+                        <td>
+                            <span class="status-pill"
+                                  th:classappend="${ip.riskLevel.badgeTone == 'danger'} ? 'pill-red' : (${ip.riskLevel.badgeTone == 'warning'} ? 'pill-amber' : (${ip.riskLevel.badgeTone == 'info'} ? 'pill-blue' : 'pill-green'))">
+                                <span th:text="${ip.riskLevel.displayName}">High</span>
+                            </span>
+                        </td>
+                        <td class="mono small text-secondary" th:text="${ip.lastSeen}">Dec 05 12:00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Filter & Event Table -->
+        <div class="cyber-card">
+            <div class="cyber-card-header flex-wrap">
+                <div>
+                    <h2 class="h6 mb-0 fw-semibold text-white">Authentication Event Stream</h2>
+                    <small class="text-secondary">Filter failed and successful login attempts</small>
+                </div>
+                <form th:action="@{/logs}" method="get" class="d-flex flex-wrap gap-2">
+                    <select name="outcome" class="form-select form-select-sm cyber-select" style="width: 150px;" aria-label="Outcome Filter">
+                        <option value="ALL" th:selected="${selectedOutcome == 'ALL'}">All Events</option>
+                        <option value="FAILED" th:selected="${selectedOutcome == 'FAILED'}">Failed Only</option>
+                        <option value="SUCCESS" th:selected="${selectedOutcome == 'SUCCESS'}">Successful Only</option>
+                    </select>
+                    <input type="text" name="q" th:value="${searchQuery}" class="form-control form-control-sm cyber-input" style="width: 220px;" placeholder="Filter by IP or user...">
+                    <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                    <a th:href="@{/logs}" class="btn btn-sm btn-outline-secondary text-white">Reset</a>
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table cyber-table table-hover">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Timestamp</th>
+                        <th>Outcome</th>
+                        <th>Event Type</th>
+                        <th>Method</th>
+                        <th>Username</th>
+                        <th>Source IP</th>
+                        <th>Port</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(entries)}">
+                        <td colspan="8" class="text-center text-secondary py-4">No authentication log entries matched your filter.</td>
+                    </tr>
+                    <tr th:each="entry : ${entries}">
+                        <td class="mono small text-muted" th:text="${entry.id}">1</td>
+                        <td class="mono small text-secondary text-nowrap" th:text="${entry.timestamp}">Dec 05</td>
+                        <td>
+                            <span class="status-pill" th:classappend="${entry.outcome.name() == 'FAILED'} ? 'pill-red' : 'pill-green'">
+                                <span class="status-dot"></span>
+                                <span th:text="${entry.outcome.name()}">FAILED</span>
+                            </span>
+                        </td>
+                        <td class="small text-white" th:text="${entry.eventType}">Failed password</td>
+                        <td class="mono small text-info" th:text="${entry.authMethod}">password</td>
+                        <td class="mono text-white" th:text="${entry.username}">admin</td>
+                        <td class="mono text-info" th:text="${entry.sourceIp}">203.0.113.5</td>
+                        <td class="mono text-secondary" th:text="${entry.port > 0 ? entry.port : '-'}">5001</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

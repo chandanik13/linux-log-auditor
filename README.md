@@ -42,6 +42,37 @@ The project analyzes authentication logs, identifies repeated failed login attem
 - Logrotate manages old reports.
 - ShellCheck checks shell scripts.
 
+## Web Dashboard (`web/`)
+
+A Spring Boot 3.x (Java 21) cybersecurity monitoring dashboard located in `web/` that visualizes authentication logs, suspicious IP activity, security audit reports, and dry-run IP blocking policies using sample data.
+
+### Web Technologies
+- Java 21 & Maven
+- Spring Boot 3.5.7 (Spring Web, Spring Security, Thymeleaf)
+- Bootstrap 5 & Chart.js
+
+### Running the Web Dashboard Locally
+
+```bash
+cd web
+# Optional: set custom local credentials (otherwise a random password is printed in startup logs)
+export AUDITOR_USERNAME=auditor
+export AUDITOR_PASSWORD=<your-local-password>
+
+mvn spring-boot:run
+```
+
+On Windows PowerShell:
+
+```powershell
+cd web
+$env:AUDITOR_USERNAME = "auditor"
+$env:AUDITOR_PASSWORD = "<your-local-password>"
+mvn spring-boot:run
+```
+
+Then open `http://localhost:8080` and sign in. Dry-run mode is enabled by default (`auditor.dry-run-mode=true`), and the web application never executes shell scripts or modifies host firewall rules.
+
 ## Project Structure
 
 ```text
@@ -52,5 +83,8 @@ log-auditor/
 │   ├── analyze.sh
 │   └── block.sh
 ├── reports/
+├── web/
+│   ├── pom.xml
+│   └── src/
 ├── .gitignore
 └── README.md
